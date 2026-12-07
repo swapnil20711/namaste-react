@@ -2,11 +2,9 @@ import RestaurantCard from "./RestaurantCard";
 import restaurants from "../utils/mockData/restaurants.json";
 import { useEffect, useState } from "react";
 import Shimmer from "./Shimmer";
-import {
-  NAMASTE_REACT_BASE_URL,
-  RESTAUARANT_ENDPOINT,
-} from "../utils/constants";
+import { SWIGGY_LIST_URL } from "../utils/constants";
 import { Link } from "react-router-dom";
+import useOnlineStatus from "../utils/hooks/useOnlineStatus";
 
 const Body = () => {
   // Normal JS var
@@ -16,10 +14,11 @@ const Body = () => {
   const [listOfRestaurants, setListOfRestaurants] = useState([]);
   const [filteredRestaurants, setFilteredRestaurants] = useState([]);
   const [searchText, setSearchText] = useState("");
+  const {onlineStatus} = useOnlineStatus();
 
   const fetchData = async () => {
     try {
-      const res = await fetch(NAMASTE_REACT_BASE_URL + RESTAUARANT_ENDPOINT, {
+      const res = await fetch(SWIGGY_LIST_URL, {
         method: "GET",
       });
 
@@ -29,15 +28,19 @@ const Body = () => {
 
       const json = await res.json();
 
-      let restaurants = [];
+      // Swiggy returns several grids (e.g. "Top chains" + "All restaurants")
+      // that can contain the same restaurant, so dedupe by id.
+      const byId = new Map();
 
-      json.data.data.cards.forEach((card) => {
+      json.data.cards.forEach((card) => {
         const restList =
           card?.card?.card?.gridElements?.infoWithStyle?.restaurants;
-        if (restList) {
-          restaurants = [...restaurants, ...restList];
-        }
+        restList?.forEach((r) => {
+          if (!byId.has(r.info.id)) byId.set(r.info.id, r);
+        });
       });
+
+      const restaurants = [...byId.values()];
 
       setListOfRestaurants(restaurants);
       setFilteredRestaurants(restaurants);
@@ -50,6 +53,10 @@ const Body = () => {
     //After components render this will be called
     fetchData();
   }, []);
+
+  if(onlineStatus===false){
+    return <h1>Looks like you're offline! Please check your internet connection;</h1>
+  }
 
   //conditional rendering
   return listOfRestaurants.length === 0 ? (
