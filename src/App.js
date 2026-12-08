@@ -6,6 +6,15 @@ import { createBrowserRouter, RouterProvider,Outlet } from "react-router-dom";
 import Contact from "./components/Contact";
 import Error from "./components/Error";
 import RestaurantMenu from "./components/RestaurantMenu";
+import { lazy,Suspense } from "react";
+
+// Chunking
+// Code splitting 
+// Dynamic Bundling
+// Lazy loading
+// On demand loading
+// dynamic import
+const Grocery = lazy(()=>import('./components/Grocery'))
 
 // // React.createElement => Object => HTML element(render)
 
@@ -48,6 +57,7 @@ const appRouter = createBrowserRouter([
       { path: "/about", element: <About /> },
       { path: "/contact", element: <Contact /> },
       { path: "/restaurant/:resId", element: <RestaurantMenu /> },
+      {path:"/grocery",element:<Suspense fallback={<h1>Loading...</h1>}><Grocery/></Suspense>}
     ],
     errorElement: <Error />,
   },
